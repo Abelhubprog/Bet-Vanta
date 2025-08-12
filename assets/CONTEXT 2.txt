@@ -1,0 +1,1108 @@
+# BetVanta Development Plan
+
+## Project Overview
+BetVanta is a revolutionary decentralized betting platform that connects bettors with executors in a trustless environment, featuring AI-powered betting insights and social prediction markets.
+
+## Development Timeline: 16 Weeks
+
+### Pre-Development Phase (Week 0)
+- [ ] Finalize technical specifications
+- [ ] Set up development environment
+- [ ] Establish team roles and responsibilities
+- [ ] Create project repositories
+- [ ] Set up CI/CD pipelines
+
+## Phase 1: Foundation (Weeks 1-4)
+
+### Week 1: Project Setup & Infrastructure
+**Objectives**: Establish core development infrastructure
+
+**Tasks**:
+1. **Development Environment**
+   - Set up Expo React Native project with TypeScript
+   - Configure ESLint, Prettier, and Husky
+   - Initialize Solana development environment
+   - Set up Cloudflare Workers project
+
+2. **Authentication Setup**
+   - Integrate Dynamic.xyz SDK
+   - Configure wallet connectors (Phantom, Solflare)
+   - Implement WorldID verification
+   - Set up session management
+
+3. **Database Schema**
+   ```sql
+   -- Create core tables in Cloudflare D1
+   CREATE TABLE users (
+     wallet_address TEXT PRIMARY KEY,
+     username TEXT UNIQUE,
+     email TEXT,
+     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+     verification_level INTEGER DEFAULT 0,
+     reputation_score INTEGER DEFAULT 100
+   );
+   
+   CREATE TABLE team_members (
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     badge TEXT,
+     win_rate REAL DEFAULT 0,
+     is_active BOOLEAN DEFAULT true,
+     created_by TEXT REFERENCES users(wallet_address)
+   );
+   
+   CREATE TABLE vanta_picks (
+     id TEXT PRIMARY KEY,
+     team_member_id TEXT REFERENCES team_members(id),
+     match_data TEXT NOT NULL,
+     sport_type TEXT NOT NULL,
+     market_type TEXT NOT NULL,
+     odds REAL NOT NULL,
+     match_time DATETIME NOT NULL,
+     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+     result TEXT CHECK(result IN ('pending', 'won', 'lost'))
+   );
+   ```
+
+**Deliverables**:
+- Configured development environment
+- Basic authentication flow
+- Database schema deployed
+
+### Week 2: Smart Contract Development (Solana)
+**Objectives**: Build core smart contracts
+
+**Tasks**:
+1. **BetVantaCore Program**
+   ```rust
+   use anchor_lang::prelude::*;
+   
+   #[program]
+   pub mod bet_vanta_core {
+       use super::*;
+       
+       pub fn initialize(ctx: Context<Initialize>) -> Result<()> {
+           // Initialize platform parameters
+           Ok(())
+       }
+       
+       pub fn create_bet_request(
+           ctx: Context<CreateBetRequest>,
+           amount: u64,
+           picks: Vec<Pick>,
+           odds: u64
+       ) -> Result<()> {
+           // Bet request logic
+           Ok(())
+       }
+   }
+   ```
+
+2. **Staking Module**
+   - Multi-token staking (USDC, VANTA, SOL)
+   - Collateral calculations
+   - Withdrawal mechanisms
+
+3. **Testing Suite**
+   - Unit tests for all functions
+   - Integration tests
+   - Security test cases
+
+**Deliverables**:
+- Deployed smart contracts on Solana devnet
+- Comprehensive test coverage
+- Contract documentation
+
+### Week 3: Core UI Components
+**Objectives**: Build foundational UI components
+
+**Tasks**:
+1. **Component Library Setup**
+   - Configure shadcn/ui for React Native
+   - Set up Tailwind CSS
+   - Create design system
+
+2. **Core Components**
+   ```typescript
+   // Navigation Component
+   export const AppNavigator = () => {
+     return (
+       <NavigationContainer>
+         <Stack.Navigator>
+           <Stack.Screen name="Home" component={HomeScreen} />
+           <Stack.Screen name="VantaPicks" component={VantaPicksScreen} />
+           <Stack.Screen name="PlaceBet" component={PlaceBetScreen} />
+         </Stack.Navigator>
+       </NavigationContainer>
+     );
+   };
+   ```
+
+3. **Wallet Integration**
+   - Connect wallet UI
+   - Balance display
+   - Transaction history
+
+**Deliverables**:
+- Core UI component library
+- Navigation structure
+- Wallet integration UI
+
+### Week 4: Backend API Development
+**Objectives**: Create backend services
+
+**Tasks**:
+1. **Cloudflare Workers Setup**
+   ```typescript
+   // API Routes
+   export default {
+     async fetch(request: Request, env: Env) {
+       const url = new URL(request.url);
+       
+       if (url.pathname === '/api/vanta-picks') {
+         return handleVantaPicks(request, env);
+       }
+       
+       if (url.pathname === '/api/bets') {
+         return handleBets(request, env);
+       }
+       
+       return new Response('Not Found', { status: 404 });
+     }
+   };
+   ```
+
+2. **Database Operations**
+   - CRUD operations for all entities
+   - Query optimization
+   - Caching strategies
+
+3. **External Integrations**
+   - Bet365 API integration (mock)
+   - Sports data providers
+   - Odds aggregation
+
+**Deliverables**:
+- RESTful API endpoints
+- Database integration
+- External API connections
+
+## Phase 2: Core Features (Weeks 5-8)
+
+### Week 5: VantaPicks Implementation
+**Objectives**: Build the VantaPicks system
+
+**Tasks**:
+1. **Admin Dashboard**
+   - Team member management
+   - Pick creation interface
+   - Performance tracking
+
+2. **VantaPicks Display**
+   - Team member cards
+   - Pick selection UI
+   - Historical performance
+
+3. **Access Control**
+   - Whitelist verification
+   - Staking requirements
+   - Tier management
+
+**Deliverables**:
+- Complete VantaPicks feature
+- Admin management tools
+- Access control system
+
+### Week 6: Betting Flow Implementation
+**Objectives**: Create bet request and execution flow
+
+**Tasks**:
+1. **Bet Creation**
+   - Amount input
+   - Pick selection (max 3)
+   - Odds calculation
+   - Preview screen
+
+2. **Executor Interface**
+   - Available bets display
+   - Acceptance mechanism
+   - Collateral verification
+
+3. **Smart Contract Integration**
+   - Transaction building
+   - Error handling
+   - Status updates
+
+**Deliverables**:
+- Complete betting flow
+- Executor dashboard
+- Transaction management
+
+### Week 7: Frame Generation & Social Features
+**Objectives**: Implement bet frames and social sharing
+
+**Tasks**:
+1. **Frame Generator**
+   ```typescript
+   const generateBetFrame = async (bet: Bet): Promise<string> => {
+     const canvas = createCanvas(600, 400);
+     const ctx = canvas.getContext('2d');
+     
+     // Draw frame background
+     ctx.fillStyle = '#1a1a1a';
+     ctx.fillRect(0, 0, 600, 400);
+     
+     // Add BetVanta logo
+     // Add user wallet ID
+     // Add bet details
+     // Add QR code
+     
+     return canvas.toDataURL();
+   };
+   ```
+
+2. **Social Sharing**
+   - Twitter integration
+   - Discord webhooks
+   - Download functionality
+
+3. **Community Features**
+   - Comments system
+   - Upvoting mechanism
+   - Leaderboards
+
+**Deliverables**:
+- Frame generation system
+- Social media integration
+- Community features
+
+### Week 8: AI Integration Phase 1
+**Objectives**: Implement basic AI features
+
+**Tasks**:
+1. **AI Agent Setup**
+   - Firecrawl integration
+   - Data collection agents
+   - Match analysis system
+
+2. **Prediction Models**
+   - Historical data analysis
+   - Odds comparison
+   - Win probability calculation
+
+3. **MCP Integration**
+   - Model Context Protocol setup
+   - Agent orchestration
+   - Result aggregation
+
+**Deliverables**:
+- Basic AI analytics
+- Data collection pipeline
+- Prediction algorithms
+
+## Phase 3: Advanced Features (Weeks 9-12)
+
+### Week 9: Payment & Settlement System
+**Objectives**: Implement payment flows
+
+**Tasks**:
+1. **Payment Processing**
+   - USDC integration
+   - Multi-signature wallets
+   - Escrow mechanisms
+
+2. **Settlement Logic**
+   - Result verification
+   - Payout calculations
+   - Fee distribution
+
+3. **Transaction History**
+   - Detailed records
+   - Export functionality
+   - Tax reporting
+
+**Deliverables**:
+- Complete payment system
+- Settlement automation
+- Transaction tracking
+
+### Week 10: Advanced AI Features
+**Objectives**: Enhance AI capabilities
+
+**Tasks**:
+1. **Multi-Agent System**
+   - Specialized research agents
+   - Real-time odds monitoring
+   - Strategy optimization
+
+2. **Performance Analytics**
+   - Win rate tracking
+   - ROI calculations
+   - Risk assessment
+
+3. **Personalization**
+   - User preference learning
+   - Custom recommendations
+   - Betting patterns analysis
+
+**Deliverables**:
+- Advanced AI system
+- Analytics dashboard
+- Personalized insights
+
+### Week 11: Security & Performance
+**Objectives**: Harden security and optimize performance
+
+**Tasks**:
+1. **Security Enhancements**
+   - Smart contract audit prep
+   - Penetration testing
+   - Rate limiting
+   - DDoS protection
+
+2. **Performance Optimization**
+   - Query optimization
+   - Caching strategies
+   - CDN configuration
+   - Load testing
+
+3. **Monitoring Setup**
+   - Error tracking (Sentry)
+   - Performance monitoring
+   - User analytics
+   - Alerting system
+
+**Deliverables**:
+- Security audit report
+- Performance benchmarks
+- Monitoring dashboard
+
+### Week 12: Mobile App Polish
+**Objectives**: Finalize mobile experience
+
+**Tasks**:
+1. **UI/UX Refinement**
+   - Animation polish
+   - Gesture optimization
+   - Accessibility features
+   - Dark mode support
+
+2. **Native Features**
+   - Push notifications
+   - Biometric authentication
+   - Offline capabilities
+   - App shortcuts
+
+3. **Cross-Platform Testing**
+   - iOS optimization
+   - Android optimization
+   - Device compatibility
+   - Performance profiling
+
+**Deliverables**:
+- Polished mobile app
+- Platform-specific optimizations
+- Accessibility compliance
+
+## Phase 4: Testing & Launch (Weeks 13-16)
+
+### Week 13: Comprehensive Testing
+**Objectives**: Full platform testing
+
+**Tasks**:
+1. **Testing Suite**
+   - End-to-end tests
+   - Load testing
+   - Security testing
+   - User acceptance testing
+
+2. **Bug Fixes**
+   - Critical bug resolution
+   - Performance issues
+   - UI inconsistencies
+   - Edge case handling
+
+**Deliverables**:
+- Test reports
+- Bug fix documentation
+- Performance metrics
+
+### Week 14: Beta Launch
+**Objectives**: Limited release to beta users
+
+**Tasks**:
+1. **Beta Program**
+   - User recruitment (100 users)
+   - Onboarding materials
+   - Feedback collection
+   - Support system
+
+2. **Monitoring**
+   - Real-time monitoring
+   - User behavior tracking
+   - Performance metrics
+   - Error tracking
+
+**Deliverables**:
+- Beta launch
+- User feedback
+- Metric dashboards
+
+### Week 15: Iteration & Fixes
+**Objectives**: Implement beta feedback
+
+**Tasks**:
+1. **Feature Adjustments**
+   - UI/UX improvements
+   - Feature refinements
+   - Bug fixes
+   - Performance tuning
+
+2. **Documentation**
+   - User guides
+   - API documentation
+   - Smart contract docs
+   - Video tutorials
+
+**Deliverables**:
+- Updated platform
+- Complete documentation
+- Training materials
+
+### Week 16: Production Launch
+**Objectives**: Full platform launch
+
+**Tasks**:
+1. **Launch Preparation**
+   - Marketing campaign
+   - Press release
+   - Community announcements
+   - Launch event
+
+2. **Production Deployment**
+   - Mainnet deployment
+   - DNS configuration
+   - SSL certificates
+   - Backup systems
+
+3. **Post-Launch Support**
+   - 24/7 monitoring
+   - User support
+   - Community management
+   - Continuous updates
+
+**Deliverables**:
+- Live platform
+- Marketing materials
+- Support infrastructure
+
+## Resource Requirements
+
+### Development Team
+- **Project Manager**: 1 (Full-time)
+- **Blockchain Developers**: 2 (Solana/Rust experts)
+- **Frontend Developers**: 2 (React Native specialists)
+- **Backend Developers**: 2 (Node.js/Cloudflare)
+- **AI/ML Engineers**: 1 (Python/MCP expert)
+- **UI/UX Designer**: 1 (Mobile-first design)
+- **QA Engineers**: 2 (Testing specialists)
+- **DevOps Engineer**: 1 (Infrastructure expert)
+
+### Infrastructure Costs
+- Cloudflare Workers: $5/month (starter)
+- Cloudflare D1: $5/month
+- Cloudflare R2: $0.015/GB
+- Solana RPC: $50/month
+- AI Services: $500/month
+- Monitoring: $100/month
+
+### Tools & Services
+- Dynamic.xyz: $299/month
+- Firecrawl: $49/month
+- GitHub: $21/user/month
+- Figma: $15/user/month
+- Testing tools: $200/month
+
+## Risk Mitigation
+
+### Technical Risks
+1. **Smart Contract Vulnerabilities**
+   - Mitigation: Multiple audits, formal verification
+   
+2. **Scalability Issues**
+   - Mitigation: Load testing, horizontal scaling
+
+3. **External API Dependencies**
+   - Mitigation: Fallback systems, caching
+
+### Business Risks
+1. **Regulatory Compliance**
+   - Mitigation: Legal counsel, geofencing
+   
+2. **User Adoption**
+   - Mitigation: Marketing strategy, incentives
+
+3. **Competition**
+   - Mitigation: Unique features, fast iteration
+
+## Success Criteria
+
+### Technical Metrics
+- 99.9% uptime
+- <100ms API response time
+- <2s app load time
+- Zero critical vulnerabilities
+
+### Business Metrics
+- 1,000 active users in month 1
+- $100K TVL in month 1
+- 50+ daily bets
+- 80% user retention
+
+### User Satisfaction
+- 4.5+ app store rating
+- <24hr support response
+- 90% bet success rate
+- Positive community sentiment
+
+## Conclusion
+
+This comprehensive development plan provides a clear roadmap for building BetVanta from concept to production. The 16-week timeline balances speed with quality, ensuring a robust platform that can scale with user demand while maintaining security and performance standards.
+# BetVanta Platform Blueprint
+
+## Executive Summary
+
+BetVanta is a decentralized betting platform built on Solana blockchain that revolutionizes the traditional betting model by removing intermediaries and creating a trustless, peer-to-peer betting ecosystem. The platform features AI-powered betting picks, social prediction markets, and a unique dual-user system where User 1 (bettors) connect directly with User 2 (executors) who place bets on external platforms.
+
+## Core Architecture
+
+### 1. Technology Stack
+
+#### Blockchain & Smart Contracts
+- **Primary Chain**: Solana (for speed and low fees)
+- **Secondary Support**: Base Network (Ethereum L2)
+- **Smart Contract Language**: Rust (Anchor Framework)
+- **Token Standards**: SPL tokens, USDC stablecoin integration
+
+#### Frontend
+- **Framework**: Expo React Native (Mobile-first approach)
+- **UI Library**: shadcn/ui with Tailwind CSS
+- **Language**: TypeScript
+- **State Management**: Zustand/Context API
+- **Authentication**: Dynamic.xyz (Web3 auth + embedded wallets)
+
+#### Backend Infrastructure
+- **Database**: Cloudflare D1 (SQLite at edge)
+- **Storage**: Cloudflare R2 (object storage)
+- **Edge Functions**: Cloudflare Workers
+- **Caching**: Redis/Cloudflare KV
+- **Real-time**: WebSockets via Cloudflare Durable Objects
+
+#### AI & Analytics
+- **AI Framework**: Model Context Protocol (MCP)
+- **Web Scraping**: Firecrawl integration
+- **ML Models**: Custom sports analytics models
+- **Data Processing**: Python microservices
+
+## 2. Platform Architecture
+
+### User Roles & Flows
+
+#### User 1 (Bettors)
+- Browse AI-powered VantaPicks
+- Create bet requests
+- Stake USDC for bets
+- Track bet history and winnings
+- Participate in community predictions
+
+#### User 2 (Executors)
+- Stake collateral (70% USDC, 20% VANTA, 10% SOL)
+- Accept bet requests from User 1
+- Place bets on external platforms (Bet365)
+- Transfer winnings to User 1
+- Earn commission on successful executions
+
+#### Admin/Team
+- Create and manage team member accounts
+- Post daily VantaPicks (curated betting selections)
+- Monitor platform performance
+- Manage user disputes
+
+### Core Features
+
+#### 1. VantaPicks System
+- **Purpose**: Curated betting selections by expert team members
+- **Access**: Whitelisted users who stake $100+ USDC
+- **Features**:
+  - Daily picks from 5+ team members
+  - Historical performance tracking
+  - Win rate analytics
+  - Social proof indicators
+
+#### 2. Bet Request & Execution Flow
+```
+User 1 → Creates Bet Request → Smart Contract → Available to User 2
+User 2 → Reviews & Accepts → Stakes Collateral → Places on Bet365
+Result → User 2 Confirms → Smart Contract → Payout to User 1
+```
+
+#### 3. Betting Frame Generation
+- Visual receipt of placed bets
+- Shareable on social media
+- Contains:
+  - User wallet ID (last 5 chars)
+  - Selected picks
+  - Bet amount & odds
+  - Start/end times
+  - BetVanta branding
+
+#### 4. AI-Powered Analytics
+- **Multi-Agent System**:
+  - Research agents for match analysis
+  - Odds monitoring agents
+  - Strategy optimization agents
+  - Performance tracking agents
+- **Data Sources**:
+  - Live sports APIs
+  - Historical match data
+  - Social sentiment analysis
+  - Weather and player conditions
+
+## 3. Smart Contract Architecture
+
+### Core Contracts
+
+#### BetVantaCore
+- Central registry and configuration
+- Module management
+- Fee distribution logic
+- Emergency pause functionality
+
+#### PredictionModule
+- User prediction creation
+- Community voting system
+- Prediction resolution
+- Reputation tracking
+
+#### BettingModule
+- Bet request creation
+- Executor matching
+- Collateral management
+- Payout distribution
+
+#### StakingModule
+- Multi-token staking (USDC, VANTA, SOL)
+- Collateral calculations
+- Reward distribution
+- Withdrawal lockups
+
+#### GovernanceModule
+- DAO functionality
+- Parameter adjustments
+- Dispute resolution
+- Treasury management
+
+### Security Features
+- Multi-signature requirements
+- Time-locked operations
+- Oracle redundancy
+- Automated circuit breakers
+- Comprehensive audit trail
+
+## 4. User Interface Design
+
+### Mobile App Screens
+
+#### Home Dashboard
+- Wallet balance display
+- Active bets summary
+- VantaPicks preview
+- Quick bet entry
+- Performance metrics
+
+#### VantaPicks Page
+- Team member profiles with badges
+- Yesterday's results (color-coded)
+- Today's picks (selectable buttons)
+- Real-time odds display
+- Pick selection basket
+- Bet confirmation flow
+
+#### Bet Creation Flow
+1. Amount entry
+2. Pick selection (max 3)
+3. Review & confirm
+4. Frame generation
+5. Social sharing options
+
+#### Admin Dashboard
+- Team management interface
+- Pick creation tools
+- Performance analytics
+- User management
+- Financial overview
+
+## 5. Technical Implementation Details
+
+### Authentication System
+- **Dynamic.xyz Integration**:
+  - Email/Social/SMS login options
+  - Embedded wallet creation
+  - Multi-chain support
+  - Biometric authentication
+  - Session management
+
+### Data Architecture
+```sql
+-- Core Tables
+users (
+  wallet_address PRIMARY KEY,
+  created_at,
+  verification_status,
+  reputation_score
+)
+
+vanta_picks (
+  id PRIMARY KEY,
+  team_member_id,
+  match_data,
+  market_type,
+  odds,
+  created_at,
+  result_status
+)
+
+bets (
+  id PRIMARY KEY,
+  user_1_address,
+  user_2_address,
+  amount,
+  picks JSON,
+  status,
+  payout_amount,
+  created_at
+)
+```
+
+### API Endpoints
+```
+POST /api/auth/connect-wallet
+GET  /api/vanta-picks/active
+POST /api/bets/create
+POST /api/bets/accept
+POST /api/bets/resolve
+GET  /api/users/profile
+POST /api/admin/picks/create
+```
+
+## 6. Monetization Model
+
+### Revenue Streams
+1. **Platform Fees**: 2.5% on all bet transactions
+2. **VantaPicks Access**: Premium tier subscriptions
+3. **VANTA Token Utility**: Staking rewards and fee discounts
+4. **NFT Marketplace**: Prediction achievement NFTs
+5. **Data Analytics**: Premium analytics tools
+
+### Fee Distribution
+- Platform Treasury: 30%
+- Executor Rewards: 40%
+- Tipster Commissions: 20%
+- Token Burns: 10%
+
+## 7. Compliance & Security
+
+### Regulatory Compliance
+- Geofencing for restricted jurisdictions
+- KYC/AML integration via WorldID
+- Transaction monitoring
+- Responsible gambling features
+- Self-exclusion tools
+
+### Security Measures
+- Smart contract audits (3 firms)
+- Bug bounty program
+- Real-time monitoring
+- Incident response team
+- Insurance fund
+
+## 8. Growth Strategy
+
+### Phase 1: Launch (Months 1-3)
+- Core platform deployment
+- 100 beta users
+- 5 team members creating picks
+- Basic AI analytics
+
+### Phase 2: Scale (Months 4-6)
+- 1,000+ active users
+- 20+ team members
+- Advanced AI features
+- Mobile app launch
+
+### Phase 3: Expand (Months 7-12)
+- Multi-sport coverage
+- Cross-chain integration
+- DAO governance launch
+- International markets
+
+## 9. Technical Debt & Future Enhancements
+
+### Immediate Priorities
+1. Oracle integration for automated result verification
+2. Layer 2 scaling solutions
+3. Advanced matching algorithms
+4. Real-time notification system
+
+### Long-term Vision
+- Decentralized prediction markets
+- Cross-platform betting aggregation
+- AI-powered risk management
+- Social trading features
+- Metaverse integration
+
+## 10. Success Metrics
+
+### Key Performance Indicators
+- Daily Active Users (DAU)
+- Total Value Locked (TVL)
+- Bet Success Rate
+- Average Bet Size
+- User Retention Rate
+- Platform Revenue
+- Token Price Stability
+
+### Target Milestones
+- Month 1: $100K TVL
+- Month 3: $1M TVL
+- Month 6: $10M TVL
+- Year 1: $100M TVL
+
+## Conclusion
+
+BetVanta represents a paradigm shift in the betting industry, combining DeFi principles with traditional sports betting to create a trustless, efficient, and user-centric platform. The modular architecture ensures scalability, while the focus on user experience and AI-powered insights provides a competitive edge in the market.
+# BetVanta - The Future of Decentralized Betting 🎯
+
+## What is BetVanta?
+
+BetVanta is a revolutionary decentralized betting platform that eliminates traditional bookmakers by directly connecting bettors with executors in a trustless, transparent environment. Built on Solana blockchain, BetVanta combines the excitement of sports betting with the security of DeFi, powered by AI-driven insights and community wisdom.
+
+### 🚀 Key Innovation
+
+Unlike traditional betting platforms where you bet against the house, BetVanta creates a peer-to-peer ecosystem where:
+- **Bettors (User 1)** create bet requests with their desired stakes and picks
+- **Executors (User 2)** accept these requests and place the actual bets on external platforms
+- **Smart contracts** ensure trustless execution and automatic payouts
+- **AI agents** provide data-driven betting insights
+
+## 🎨 Platform Features
+
+### 1. VantaPicks - Expert Curated Selections
+- Daily betting picks from verified team experts
+- Historical performance tracking with win rates
+- Exclusive access for staked users ($100+ USDC)
+- Visual indicators for yesterday's results
+- Maximum 3 picks per bet for focused strategy
+
+### 2. AI-Powered Analytics
+- **Multi-agent research system** analyzing matches in real-time
+- **Odds monitoring** across multiple platforms
+- **Strategy optimization** based on historical data
+- **Risk assessment** for each betting opportunity
+- **Personalized recommendations** based on user preferences
+
+### 3. Social Betting Features
+- **Bet Frames**: Shareable visual receipts of placed bets
+- **Community predictions** with upvoting system
+- **Leaderboards** showcasing top performers
+- **Comments and discussions** on picks
+- **Social proof** through transparent win rates
+
+### 4. Trustless Execution
+- **Smart contract escrow** holds funds securely
+- **Automated payouts** upon bet resolution
+- **Collateral requirements** for executors (70% USDC, 20% VANTA, 10% SOL)
+- **Time-locked settlements** ensuring prompt payments
+- **Dispute resolution** through governance
+
+## 💡 How It Works
+
+### For Bettors (User 1)
+1. **Connect Wallet** - Use Dynamic.xyz for easy Web3 onboarding
+2. **Browse VantaPicks** - View expert selections and AI insights
+3. **Create Bet Request** - Select up to 3 picks and set your stake
+4. **Wait for Acceptance** - An executor will accept your request
+5. **Receive Winnings** - Automatic payout if your bet wins
+
+### For Executors (User 2)
+1. **Stake Collateral** - Lock funds to become an executor
+2. **Browse Requests** - View available bet requests
+3. **Accept & Execute** - Place bets on external platforms
+4. **Confirm Results** - Update bet outcomes
+5. **Earn Commission** - Receive fees for successful execution
+
+### For Team Members
+1. **Login to Dashboard** - Access team member portal
+2. **Analyze Matches** - Research upcoming games
+3. **Create Picks** - Post daily selections with odds
+4. **Track Performance** - Monitor win rates and user engagement
+
+## 🔧 Technical Architecture
+
+### Blockchain
+- **Solana**: Primary blockchain for speed and low fees
+- **Base Network**: Secondary support for Ethereum users
+- **Smart Contracts**: Written in Rust using Anchor framework
+
+### Frontend
+- **Expo React Native**: Mobile-first development
+- **TypeScript**: Type-safe code
+- **shadcn/ui**: Modern component library
+- **Dynamic.xyz**: Web3 authentication
+
+### Backend
+- **Cloudflare Workers**: Edge computing
+- **Cloudflare D1**: Distributed SQL database
+- **Cloudflare R2**: Object storage
+- **Redis**: Caching layer
+
+### AI Infrastructure
+- **Model Context Protocol**: AI agent orchestration
+- **Firecrawl**: Web data extraction
+- **Custom ML Models**: Sports analytics
+- **Real-time Processing**: Live odds monitoring
+
+## 🌟 Unique Value Propositions
+
+### 1. True Decentralization
+- No central bookmaker taking profits
+- Peer-to-peer betting ecosystem
+- Transparent fee structure
+- Community governance
+
+### 2. AI-Enhanced Betting
+- Data-driven insights beyond human analysis
+- Real-time odds optimization
+- Risk assessment algorithms
+- Personalized betting strategies
+
+### 3. Social Proof System
+- Transparent win rates for all experts
+- Historical performance tracking
+- Community validation through votes
+- Reputation-based rankings
+
+### 4. Security First
+- Smart contract audits by leading firms
+- Multi-signature treasury
+- Time-locked operations
+- Insurance fund for disputes
+
+## 🎯 Target Users
+
+### Primary Users
+- **Sports Enthusiasts**: Looking for better betting experiences
+- **DeFi Users**: Seeking new yield opportunities
+- **Data-Driven Bettors**: Want AI-powered insights
+- **Social Bettors**: Enjoy community aspects
+
+### Secondary Users
+- **Liquidity Providers**: Earn through executor staking
+- **Expert Tipsters**: Monetize betting knowledge
+- **Developers**: Build on open platform
+
+## 📈 Business Model
+
+### Revenue Streams
+1. **Platform Fees**: 2.5% on all transactions
+2. **VantaPicks Access**: Premium subscriptions
+3. **VANTA Token**: Utility and governance
+4. **NFT Marketplace**: Achievement badges
+5. **Data Analytics**: Premium insights
+
+### Fee Distribution
+- Platform Treasury: 30%
+- Executor Rewards: 40%
+- Tipster Commission: 20%
+- Token Burns: 10%
+
+## 🚀 Roadmap
+
+### Phase 1: Foundation (Q1 2024)
+- ✅ Smart contract development
+- ✅ Basic UI/UX design
+- ✅ Authentication integration
+- 🔄 Beta testing with 100 users
+
+### Phase 2: Launch (Q2 2024)
+- AI analytics integration
+- Mobile app release
+- VantaPicks system
+- Marketing campaign
+
+### Phase 3: Scale (Q3 2024)
+- Multi-sport coverage
+- Cross-chain bridges
+- Advanced AI features
+- Global expansion
+
+### Phase 4: Evolve (Q4 2024)
+- DAO governance
+- Prediction markets
+- Social trading
+- Metaverse integration
+
+## 🛡️ Security & Compliance
+
+### Security Measures
+- Smart contract audits by CertiK, Quantstamp
+- Bug bounty program up to $100K
+- Real-time monitoring systems
+- Multi-sig treasury management
+
+### Compliance
+- Geofencing for restricted regions
+- KYC/AML via WorldID
+- Responsible gambling features
+- Transparent operations
+
+## 🤝 Join BetVanta
+
+### For Users
+1. Visit [betvanta.io](https://betvanta.io)
+2. Connect your wallet
+3. Start with as little as $50 USDC
+4. Join our community
+
+### For Developers
+- GitHub: [github.com/betvanta](https://github.com/betvanta)
+- Documentation: [docs.betvanta.io](https://docs.betvanta.io)
+- Discord: [discord.gg/betvanta](https://discord.gg/betvanta)
+
+### For Partners
+- Email: partners@betvanta.io
+- Telegram: @BetVantaOfficial
+
+## 📞 Contact & Support
+
+- **Website**: [betvanta.io](https://betvanta.io)
+- **Email**: support@betvanta.io
+- **Twitter**: [@BetVanta](https://twitter.com/betvanta)
+- **Discord**: [discord.gg/betvanta](https://discord.gg/betvanta)
+- **Telegram**: [t.me/betvanta](https://t.me/betvanta)
+
+## 🏆 Why Choose BetVanta?
+
+1. **Lower Fees**: No bookmaker margins, just platform fees
+2. **Better Odds**: Direct peer-to-peer betting
+3. **AI Insights**: Data-driven betting decisions
+4. **Community**: Learn from expert tipsters
+5. **Transparency**: All transactions on blockchain
+6. **Security**: Smart contract guaranteed payouts
+7. **Innovation**: Continuous platform evolution
+
+---
+
+**BetVanta** - Where AI meets DeFi meets Sports Betting. Join us in revolutionizing the $200B global betting industry.
+
+*Bet Smarter. Win Together. 🚀*

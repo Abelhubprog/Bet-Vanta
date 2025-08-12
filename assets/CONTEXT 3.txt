@@ -1,0 +1,234 @@
+# BetVanta - Comprehensive Production-Ready Development Prompt
+
+Build a complete production-ready decentralized betting platform called BetVanta with the following specifications:
+
+## Core Concept
+Create a peer-to-peer betting platform on Solana blockchain where User1 (bettors) create bet requests that User2 (executors) accept and place on external platforms like Bet365, with trustless smart contract execution and AI-powered betting insights.
+
+## MVP Features Required
+
+### 1. User Roles & Authentication
+- **User1 (Bettors)**: Create bet requests, stake USDC, view VantaPicks, track winnings
+- **User2 (Executors)**: Stake collateral (70% USDC, 20% VANTA, 10% SOL), accept bets, place on Bet365, transfer winnings
+- **Admin**: Create/manage team accounts, monitor platform
+- **Team Members**: Post daily VantaPicks (curated betting selections)
+- **Authentication**: Dynamic.xyz for Web3 login with email/social/SMS options, embedded wallet creation, WorldID verification
+
+### 2. VantaPicks System (Critical MVP)
+- **Access Control**: Only whitelisted users who stake $100+ USDC
+- **Team Dashboard**: Admin creates team profiles, each team member logs in separately
+- **Pick Creation**: Team members post daily picks with match details (teams, time in UK timezone, market type, odds from Bet365)
+- **Pick Display**: Show as selectable buttons (max 3 selections per user), color-coded yesterday's results (green=won, red=lost)
+- **Selection Flow**: User clicks picks → changes color when selected → confirms bet → generates shareable frame
+
+### 3. Betting Frame Generation
+- **Visual Receipt**: After bet confirmation, generate downloadable/shareable image containing:
+  - "BetVanta" logo (top right)
+  - User wallet (last 5 chars, e.g., "3D859") (top left)
+  - Selected picks with match details
+  - Bet amount and total odds
+  - Start/end times
+  - Catchy BetVanta slogan at bottom
+
+### 4. Smart Contract Architecture (Solana)
+```rust
+// Core modules required:
+- BetRequestModule: Create/manage bet requests
+- ExecutorModule: Stake management, bet acceptance
+- PayoutModule: Automated settlements within 1 hour
+- VantaPicksModule: Access control, pick verification
+- GovernanceModule: Platform parameters, dispute resolution
+```
+
+### 5. AI-Powered Analytics
+- Multi-agent system using Model Context Protocol (MCP)
+- Firecrawl integration for web scraping
+- Research agents for match analysis
+- Odds monitoring across platforms
+- Strategy optimization based on historical data
+
+## Technical Stack Requirements
+
+### Frontend (Mobile-First)
+```typescript
+// Tech Stack:
+- Expo React Native with TypeScript
+- shadcn/ui components (adapted for React Native)
+- Tailwind CSS for styling
+- Zustand for state management
+- Dynamic.xyz SDK integration
+
+// Key Screens:
+1. Home Dashboard
+2. VantaPicks (with team member cards)
+3. Bet Creation Flow
+4. Executor Dashboard
+5. Admin Panel
+6. Profile/Wallet
+```
+
+### Backend Infrastructure
+```typescript
+// Cloudflare Stack:
+- Cloudflare Workers (Edge functions)
+- Cloudflare D1 (SQLite database)
+- Cloudflare R2 (Object storage for frames/images)
+- Cloudflare KV (Caching)
+- Durable Objects (WebSocket connections)
+
+// Database Schema (D1):
+CREATE TABLE users (
+  wallet_address TEXT PRIMARY KEY,
+  username TEXT UNIQUE,
+  verification_level INTEGER,
+  reputation_score INTEGER,
+  created_at DATETIME
+);
+
+CREATE TABLE team_members (
+  id TEXT PRIMARY KEY,
+  name TEXT,
+  email TEXT UNIQUE,
+  password_hash TEXT,
+  badge TEXT,
+  win_rate REAL,
+  is_active BOOLEAN,
+  created_by TEXT
+);
+
+CREATE TABLE vanta_picks (
+  id TEXT PRIMARY KEY,
+  team_member_id TEXT,
+  match_data TEXT,
+  sport_type TEXT,
+  market_type TEXT,
+  odds REAL,
+  match_time DATETIME,
+  result TEXT,
+  created_at DATETIME
+);
+
+CREATE TABLE bet_requests (
+  id TEXT PRIMARY KEY,
+  user1_address TEXT,
+  user2_address TEXT,
+  picks JSON,
+  amount REAL,
+  total_odds REAL,
+  status TEXT,
+  created_at DATETIME,
+  resolved_at DATETIME
+);
+```
+
+### Blockchain Integration
+```typescript
+// Solana Integration:
+- Anchor framework for smart contracts
+- @solana/web3.js for frontend
+- Transaction builders for bet operations
+- SPL token support (USDC, VANTA)
+- Wallet adapters (Phantom, Solflare)
+
+// Key Operations:
+1. createBetRequest(picks, amount, odds)
+2. acceptBetRequest(requestId, collateral)
+3. resolveBet(requestId, outcome, proof)
+4. claimWinnings(requestId)
+5. stakeCollateral(amounts)
+```
+
+## UI/UX Design Requirements
+
+### Design System
+- **Colors**: Dark theme with electric blue (#3B82F6) accents, success green (#10B981), error red (#EF4444)
+- **Typography**: Inter font family, clear hierarchy
+- **Components**: Modern cards with subtle shadows, smooth animations, glass-morphism effects
+- **Mobile-First**: Bottom navigation, thumb-friendly buttons, swipe gestures
+
+### Key UI Flows
+1. **VantaPicks Selection**:
+   - Grid of team member cards showing profile, win rate, yesterday's results
+   - Expandable cards revealing today's picks as tappable chips
+   - Selected picks appear in floating basket with real-time odds calculation
+   - Smooth transitions and micro-animations
+
+2. **Bet Creation**:
+   - Step-by-step flow with progress indicator
+   - Amount input with USDC balance display
+   - Pick review with individual odds
+   - Confirmation screen with estimated returns
+   - Loading state while creating blockchain transaction
+
+3. **Admin Dashboard**:
+   - Overview metrics cards
+   - Team member management table
+   - Pick creation form with match search
+   - Performance analytics charts
+   - Real-time platform statistics
+
+## API Endpoints (Cloudflare Workers)
+```typescript
+// Core APIs:
+POST   /api/auth/connect-wallet
+POST   /api/auth/verify-worldid
+GET    /api/vanta-picks/active
+POST   /api/vanta-picks/create (admin/team)
+GET    /api/vanta-picks/history
+POST   /api/bets/create
+GET    /api/bets/available (executor)
+POST   /api/bets/accept
+POST   /api/bets/resolve
+GET    /api/users/profile
+POST   /api/admin/team/create
+DELETE /api/admin/team/:id
+POST   /api/frames/generate
+```
+
+## Security & Performance
+- Multi-sig admin operations
+- Rate limiting on all endpoints
+- CORS configuration for web access
+- JWT authentication with Dynamic.xyz
+- Cloudflare WAF rules
+- DDoS protection
+- Redis caching for hot data
+- CDN for static assets
+- Optimistic UI updates
+
+## Deployment Configuration
+```yaml
+# Cloudflare wrangler.toml
+name = "betvanta-api"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "betvanta-prod"
+database_id = "xxx"
+
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "betvanta-assets"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "xxx"
+
+[vars]
+SOLANA_RPC = "https://api.mainnet-beta.solana.com"
+DYNAMIC_ENV_ID = "xxx"
+```
+
+## Launch Requirements
+1. Smart contract audit completion
+2. $100K insurance fund
+3. 100 beta testers
+4. 5 initial team members creating picks
+5. Marketing website
+6. Documentation portal
+7. Discord/Telegram communities
+8. 24/7 monitoring setup
+
+Build this complete platform with production-ready code, ensuring all features work seamlessly together with proper error handling, loading states, and user feedback mechanisms.
